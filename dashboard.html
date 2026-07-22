@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #faf9f6;
+            background-image: radial-gradient(#e0ddd3 1px, transparent 1px);
+            background-size: 20px 20px;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 50px 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 850px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .header h2 { margin: 0; color: #2c3e50; }
+        .logout-btn {
+            text-decoration: none; 
+            padding: 10px 18px;
+            background-color: #e74c3c; 
+            color: white;
+            border-radius: 6px; 
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover { background-color: #c0392b; }
+        
+        /* Flash Message Styles */
+        .alert { padding: 12px; border-radius: 6px; margin-bottom: 20px; font-weight: 500; }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        h3 { color: #34495e; margin-top: 35px; margin-bottom: 15px; border-left: 4px solid #3498db; padding-left: 10px;}
+        table {
+            width: 100%; 
+            border-collapse: collapse;
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+        }
+        th, td { padding: 14px 18px; border: 1px solid #eeeeee; text-align: left; }
+        th { background-color: #f9fbfd; color: #333; font-weight: 600; }
+        tr:hover { background-color: #f5f7f9; }
+        
+        .action-btn {
+            padding: 10px 18px; 
+            background-color: #27ae60;
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .action-btn:hover:not(:disabled) { background-color: #2ecc71; }
+        .btn-disabled { background-color: #95a5a6; cursor: not-allowed; }
+        
+        .status-card {
+            background-color: #f9fbfd; 
+            padding: 20px;
+            border-radius: 8px; 
+            border: 1px solid #eeeeee;
+            margin-bottom: 20px;
+        }
+        .badge-pending { background-color: #f39c12; color: white; padding: 4px 8px; border-radius: 12px; font-size: 13px; font-weight: bold; }
+        .badge-paid { background-color: #27ae60; color: white; padding: 4px 8px; border-radius: 12px; font-size: 13px; font-weight: bold; }
+        
+        /* Form Inputs */
+        .form-input {
+            padding: 10px;
+            border: 1px solid #dcdcdc;
+            border-radius: 6px;
+            background-color: #ffffff;
+            font-size: 14px;
+        }
+        .form-input:focus { outline: none; border-color: #3498db; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; flex-wrap: wrap;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Welcome, {{ session['username'] }} ({{ role|capitalize }})</h2>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+
+        <!-- Render Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- ================= HOD VIEW ================= -->
+        {% if role == 'hod' %}
+            
+            <h3>Register New User</h3>
+            <div class="status-card">
+                <form action="{{ url_for('register_user') }}" method="POST">
+                    <div class="form-row" style="margin-bottom: 15px;">
+                        <label style="font-weight: bold; margin-right: 15px;">Role:</label>
+                        <input type="radio" id="type_student" name="user_type" value="student" checked onchange="toggleFields()">
+                        <label for="type_student" style="margin-right: 15px;">Student</label>
+                        
+                        <input type="radio" id="type_faculty" name="user_type" value="faculty" onchange="toggleFields()">
+                        <label for="type_faculty">Faculty</label>
+                    </div>
+
+                    <div class="form-row">
+                        <input type="text" name="username" placeholder="Username" required class="form-input">
+                        <input type="password" name="password" placeholder="Password" required class="form-input">
+                    </div>
+
+                    <!-- Hidden by default, toggled via JavaScript -->
+                    <div class="form-row" id="faculty_fields" style="display: none;">
+                        <input type="text" name="subject" id="fac_subject" placeholder="Subject Name" class="form-input">
+                        <input type="number" name="salary" id="fac_salary" placeholder="Salary Amount" class="form-input" min="0">
+                    </div>
+
+                    <button type="submit" class="action-btn" style="background-color: #3498db;">Register User</button>
+                </form>
+            </div>
+
+            <h3>Manage Faculty Salaries</h3>
+            <table>
+                <tr><th>Faculty</th><th>Salary</th><th>Status</th><th>Action</th></tr>
+                {% for row in data.salaries %}
+                <tr>
+                    <td>{{ row.username }}</td>
+                    <td>${{ row.amount }}</td>
+                    <td>
+                        <span class="{% if row.paid_status == 'Paid' %}badge-paid{% else %}badge-pending{% endif %}">
+                            {{ row.paid_status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if row.paid_status == 'Pending' %}
+                            <form action="{{ url_for('pay_salary', faculty_id=row.faculty_id) }}" method="POST" style="margin: 0;">
+                                <button type="submit" class="action-btn">Send Salary</button>
+                            </form>
+                        {% else %}
+                            <button class="action-btn btn-disabled" disabled>Paid</button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+
+            <h3>All Student Marks</h3>
+            <table>
+                <tr><th>Student</th><th>Subject</th><th>Marks</th></tr>
+                {% for row in data.all_marks %}
+                <tr>
+                    <td>{{ row.username }}</td>
+                    <td>{{ row.subject }}</td>
+                    <td>{{ row.marks }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+
+            <script>
+                // JavaScript to show/hide fields for HOD Registration
+                function toggleFields() {
+                    const isFaculty = document.getElementById('type_faculty').checked;
+                    const facultyFields = document.getElementById('faculty_fields');
+                    const subjectInput = document.getElementById('fac_subject');
+                    const salaryInput = document.getElementById('fac_salary');
+
+                    if (isFaculty) {
+                        facultyFields.style.display = 'flex';
+                        subjectInput.required = true;
+                        salaryInput.required = true;
+                    } else {
+                        facultyFields.style.display = 'none';
+                        subjectInput.required = false;
+                        salaryInput.required = false;
+                    }
+                }
+            </script>
+
+
+        <!-- ================= FACULTY VIEW ================= -->
+        {% elif role == 'faculty' %}
+            
+            <h3>Add or Update Student Marks</h3>
+            <div class="status-card">
+                <form action="{{ url_for('update_marks') }}" method="POST" class="form-row">
+                    <select name="student_id" required class="form-input">
+                        <option value="" disabled selected>Select Student...</option>
+                        {% for student in data.all_students %}
+                            <option value="{{ student.id }}">{{ student.username }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                    <input type="number" name="marks" placeholder="Marks" required class="form-input" min="0" max="100">
+                    <button type="submit" class="action-btn" style="background-color: #3498db;">Save Marks</button>
+                </form>
+            </div>
+
+            <h3>My Salary Status</h3>
+            <div class="status-card">
+                <strong>Amount:</strong> ${{ data.my_salary.amount }} <br><br>
+                <strong>Status:</strong> 
+                <span class="{% if data.my_salary.paid_status == 'Paid' %}badge-paid{% else %}badge-pending{% endif %}">
+                    {% if data.my_salary.paid_status == 'Paid' %} Received {% else %} {{ data.my_salary.paid_status }} {% endif %}
+                </span>
+            </div>
+
+            <h3>My Students ({{ session['subject'] }})</h3>
+            <table>
+                <tr><th>Student</th><th>Marks</th></tr>
+                {% for row in data.my_students %}
+                <tr>
+                    <td>{{ row.username }}</td>
+                    <td>{{ row.marks }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+
+
+        <!-- ================= STUDENT VIEW ================= -->
+        {% elif role == 'student' %}
+            <h3>My Academic Record</h3>
+            <table>
+                <tr><th>Subject</th><th>Marks</th></tr>
+                {% for row in data.my_marks %}
+                <tr>
+                    <td>{{ row.subject }}</td>
+                    <td>{{ row.marks }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        {% endif %}
+    </div>
+</body>
+</html>
